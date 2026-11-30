@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>视界 · 本地视频库</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="app">
+
+  <aside class="rail">
+    <div class="brand">
+      <div class="brand-mark">视</div>
+      <div class="brand-text">
+        <strong>视界</strong>
+        <span>本地视频库</span>
+      </div>
+    </div>
+
+    <nav class="rail-body" id="rail">
+      <section class="rail-group" id="grp-quick">
+        <h4>浏览</h4>
+        <button class="rail-item active" data-quick="all"><i></i>全部影片<b id="n-all">0</b></button>
+        <button class="rail-item" data-quick="code"><i></i>有番号<b id="n-code">0</b></button>
+        <button class="rail-item" data-quick="nocode"><i></i>无番号<b id="n-nocode">0</b></button>
+        <button class="rail-item" data-quick="nothumb"><i></i>缺缩略图<b id="n-nothumb">0</b></button>
+        <button class="rail-item" data-quick="series"><i></i>多版本<b id="n-series">0</b></button>
+        <button class="rail-item" data-quick="sub"><i></i>含字幕<b id="n-sub">0</b></button>
+        <button class="rail-item" data-quick="sub_ai"><i></i>中文字幕<b id="n-sub-ai">0</b></button>
+        <button class="rail-item" data-quick="sub_run" id="qi-sub-run" hidden><i class="pulse"></i>字幕生成中<b id="n-sub-run">0</b></button>
+        <button class="rail-item" data-quick="cached"><i></i>已缓存资料<b id="n-cached">0</b></button>
+        <button class="rail-item" data-quick="fav"><i class="fav"></i>我的喜欢<b id="n-fav">0</b></button>
+      </section>
+
+      <section class="rail-group">
+        <h4>资料源</h4>
+        <div id="folder-list"></div>
+        <button class="rail-add" id="btn-add-folder">+ 添加文件夹</button>
+      </section>
+
+      <section class="rail-group">
+        <h4>分类</h4>
+        <div id="dir-list"></div>
+      </section>
+
+      <section class="rail-group">
+        <h4>演员</h4>
+        <div id="actor-list"></div>
+      </section>
+    </nav>
+
+    <div class="rail-foot">
+      <div class="health" id="health">就绪</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="search">
+        <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <input id="q" type="search" placeholder="搜索番号、标题、演员、路径…" autocomplete="off">
+      </div>
+
+      <div class="views" id="views">
+        <button data-view="cards" class="active">卡片</button>
+        <button data-view="table">表格</button>
+        <button data-view="codes">缓存</button>
+        <button data-view="actors">演员</button>
+        <button data-view="updates">更新</button>
+        <button data-view="stats">统计</button>
+      </div>
+
+      <div class="top-actions">
+        <button class="task-pill" id="sub-task" hidden></button>
+        <button class="btn ghost" id="btn-enrich" title="自动补充演员/演员信息">自动补全</button>
+        <button class="btn primary" id="btn-scan" title="增量扫描；同时清理磁盘上已不存在的视频记录">
+          <svg viewBox="0 0 24 24" width="14" height="14"><path d="M4 7V5a1 1 0 011-1h2M20 7V5a1 1 0 00-1-1h-2M4 17v2a1 1 0 001 1h2M20 17v2a1 1 0 01-1 1h-2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          扫描
+        </button>
+      </div>
+    </header>
+
+    <div class="progress" id="progress" hidden>
+      <div class="progress-bar"><span id="progress-fill"></span></div>
+      <div class="progress-text" id="progress-text"></div>
+    </div>
+
+    <div class="filters" id="filters" hidden></div>
+
+    <section class="content" id="content">
+      <div class="view-cards" id="view-cards">
+        <div class="grid" id="grid"></div>
+        <div class="more" id="more"><button class="btn ghost" id="btn-more">加载更多</button></div>
+      </div>
+
+      <div class="view-table" id="view-table" hidden>
+        <table class="tbl">
+          <thead>
+            <tr>
+              <th class="c-thumb"></th>
+              <th data-sort="code">番号</th>
+              <th data-sort="name" class="c-title">标题</th>
+              <th>演员</th>
+              <th>中文字幕</th>
+              <th data-sort="duration">时长</th>
+              <th data-sort="resolution">分辨率</th>
+              <th data-sort="size">大小</th>
+              <th data-sort="mtime">修改时间</th>
+              <th>目录</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+        <div class="pager" id="pager"></div>
+      </div>
+
+      <div class="view-stats" id="view-stats" hidden></div>
+
+      <div class="view-actors" id="view-actors" hidden>
+        <div class="code-top">
+          <div class="actor-stats" id="actor-stats"></div>
+          <div class="actor-tabs" id="actor-tabs">
+            <button data-af="" class="active">全部</button>
+            <button data-af="fav">喜欢</button>
+            <button data-af="rated">已评分</button>
+          </div>
+          <button class="btn ghost" id="btn-actor-new">+ 新增演员</button>
+        </div>
+        <div class="actor-grid" id="actor-grid"></div>
+        <div class="pager" id="actor-pager"></div>
+      </div>
+
+      <div class="view-updates" id="view-updates" hidden>
+        <div class="doc-body" id="doc-updates"></div>
+      </div>
+
+      <div class="view-codes" id="view-codes" hidden>
+        <div class="code-top">
+          <div class="code-stats" id="code-stats"></div>
+          <button class="btn ghost" id="btn-code-fetch">补齐未缓存番号</button>
+        </div>
+        <div class="code-tabs" id="code-tabs">
+          <button data-f="" class="active">全部</button>
+          <button data-f="ok">已缓存</button>
+          <button data-f="partial">仅厂牌</button>
+          <button data-f="miss">未命中</button>
+          <button data-f="manual">人工维护</button>
+          <button data-f="fav">喜欢</button>
+          <button data-f="rated">已评分</button>
+        </div>
+        <div class="tbl-wrap">
+        <table class="tbl code-tbl">
+          <thead>
+            <tr>
+              <th>番号</th>
+              <th class="c-title">标题 / 摘要</th>
+              <th>演员</th>
+              <th>厂牌</th>
+              <th>来源</th>
+              <th title="关联文件数 · 缓存命中次数">使用</th>
+              <th>更新</th>
+              <th class="t-rate">评分</th>
+              <th class="c-act">操作</th>
+            </tr>
+          </thead>
+          <tbody id="code-body"></tbody>
+        </table>
+        </div>
+        <div class="pager" id="code-pager"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="drawer-mask" id="mask" hidden></div>
+<aside class="drawer" id="drawer" hidden></aside>
+<div class="toast" id="toast" hidden></div>
+
+<script src="/static/charts.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>
